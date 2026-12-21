@@ -344,19 +344,13 @@ class _OnayliyorumBubbleTabState extends State<OnayliyorumBubbleTab> with Ticker
 
   @override
   Widget build(BuildContext context) {
-    if (!_active) return widget.child;
+    final active = _active;
     final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    // Şeffaf Material: yazılar uygulamanın yazı stilini alır, dokunuşlar alttaki ekrana geçer.
-    final layer = Directionality(
-      textDirection: TextDirection.ltr,
-      child: Material(
-        type: MaterialType.transparency,
-        child: LayoutBuilder(builder: (context, constraints) => _layer(context, constraints, reduceMotion)),
-      ),
-    );
+    // child, widget data gelmeden önce de sonra da tree'de aynı pozisyonda kalır. Tree'nin şekli
+    // değişirse child remount olur ve state'i (form input'u, scroll, controller'lar) kaybolur.
     return PopScope(
       // Android geri tuşu önce kartı kapatır.
-      canPop: !_cardOpen,
+      canPop: !active || !_cardOpen,
       onPopInvoked: (didPop) {
         if (!didPop && _cardOpen) _closeCard();
       },
@@ -364,7 +358,17 @@ class _OnayliyorumBubbleTabState extends State<OnayliyorumBubbleTab> with Ticker
         textDirection: TextDirection.ltr,
         children: [
           Positioned.fill(child: widget.child),
-          Positioned.fill(child: layer),
+          if (active)
+            Positioned.fill(
+              // Şeffaf Material: yazılar uygulamanın yazı stilini alır, dokunuşlar alttaki ekrana geçer.
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: LayoutBuilder(builder: (context, constraints) => _layer(context, constraints, reduceMotion)),
+                ),
+              ),
+            ),
         ],
       ),
     );

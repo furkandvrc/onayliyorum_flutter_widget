@@ -105,6 +105,26 @@ void _expectInside(WidgetTester tester, Finder finder) {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets('widget data gelince child remount olmaz; state korunur', (tester) async {
+    _phone(tester);
+    final backend = _Backend();
+    var builds = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: OnayliyorumBubbleTab(
+        widgetKey: _key,
+        api: backend.api,
+        child: _CountingScreen(onInit: () => builds++),
+      ),
+    ));
+    await tester.enterText(find.byType(TextField), 'yarım kalan metin');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OnayliyorumBubbleTab), findsOneWidget);
+    expect(find.text('Nerede takıldınız?'), findsOneWidget);
+    expect(builds, 1, reason: 'child, widget data geldikten sonra remount oldu');
+    expect(find.text('yarım kalan metin'), findsOneWidget);
+  });
+
   testWidgets('hideAfterAnswer: gönderim → teşekkür → widget kapanır, cihazda tekrar gösterilmez', (tester) async {
     _phone(tester);
     final backend = _Backend();
@@ -267,4 +287,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Merhaba'), findsOneWidget);
   });
+}
+
+class _CountingScreen extends StatefulWidget {
+  const _CountingScreen({required this.onInit});
+
+  final VoidCallback onInit;
+
+  @override
+  State<_CountingScreen> createState() => _CountingScreenState();
+}
+
+class _CountingScreenState extends State<_CountingScreen> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(body: Center(child: TextField()));
 }
